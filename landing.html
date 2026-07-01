@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>진화론 게임 이론 시뮬레이터</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+        import { getFirestore, doc, setDoc, getDocs, collection } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+        import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+
+        // Firebase 설정 (환경 변수 사용)
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'evolution-game-001';
+
+        signInAnonymously(auth);
+
+        window.adminLogin = async () => {
+            const pass = document.getElementById('admin-pass').value;
+            if (pass === 'sabu2026') {
+                document.getElementById('view-login').classList.add('hidden');
+                document.getElementById('view-teacher').classList.remove('hidden');
+                refreshStudents();
+            } else {
+                alert('비밀번호가 틀렸습니다.');
+            }
+        };
+
+        window.registerStudent = async () => {
+            const nickname = document.getElementById('student-name').value;
+            if (!nickname) return alert('닉네임을 입력하세요.');
+            await setDoc(doc(db, 'artifacts', appId, 'users', 'admin_data', 'students', nickname), {
+                nickname, ready: true, strategy: null
+            });
+            document.getElementById('view-login').classList.add('hidden');
+            document.getElementById('view-student').classList.remove('hidden');
+        };
+
+        async function refreshStudents() {
+            const querySnapshot = await getDocs(collection(db, 'artifacts', appId, 'users', 'admin_data', 'students'));
+            const list = document.getElementById('student-list');
+            list.innerHTML = '';
+            querySnapshot.forEach(doc => {
+                const s = doc.data();
+                list.innerHTML += `<div class="p-2 border-b">${s.nickname}</div>`;
+            });
+        }
+        window.refreshStudents = refreshStudents;
+    </script>
+</head>
+<body class="bg-gray-50 p-6">
+    <div id="view-login" class="max-w-md mx-auto bg-white p-8 rounded shadow">
+        <h1 class="text-2xl font-bold mb-4 text-center">진화론 게임 입장</h1>
+        <input id="student-name" class="w-full p-2 border rounded mb-2" placeholder="닉네임">
+        <button onclick="registerStudent()" class="w-full bg-blue-600 text-white p-2 rounded">학생 입장</button>
+        <hr class="my-4">
+        <input id="admin-pass" type="password" class="w-full p-2 border rounded mb-2" placeholder="관리자 비밀번호">
+        <button onclick="adminLogin()" class="w-full bg-red-600 text-white p-2 rounded">교사 입장</button>
+    </div>
+
+    <div id="view-teacher" class="hidden max-w-2xl mx-auto bg-white p-8 rounded shadow">
+        <h2 class="text-xl font-bold mb-4">관리자 대시보드</h2>
+        <div id="student-list"></div>
+        <button onclick="refreshStudents()" class="mt-4 bg-green-600 text-white p-2 rounded w-full">학생 명단 새로고침</button>
+    </div>
+
+    <div id="view-student" class="hidden text-center text-xl mt-10">
+        입장 완료! 교사의 지시를 기다리세요.
+    </div>
+</body>
+</html>
